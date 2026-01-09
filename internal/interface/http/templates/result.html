@@ -1,0 +1,119 @@
+{{define "content"}}
+<div id="app"></div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+<script type="module">
+    import { h, render } from 'https://esm.sh/preact@10.19.3';
+    import { useEffect, useState } from 'https://esm.sh/preact@10.19.3/hooks';
+    import htm from 'https://esm.sh/htm@3.1.1';
+
+    const html = htm.bind(h);
+
+    const tokenData = {{.TokenJSON}};
+
+    function CopyButton({ text }) {
+        const [copied, setCopied] = useState(false);
+
+        const handleCopy = (e) => {
+            e.preventDefault(); // Prevent details toggle if placed inside summary
+            e.stopPropagation(); 
+            
+            navigator.clipboard.writeText(text).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        };
+
+        return html`
+            <a href="#" 
+               role="button" 
+               class="outline secondary" 
+               style="font-size: 0.7rem; padding: 4px 12px; margin-left: 1rem;" 
+               onClick=${handleCopy}>
+                ${copied ? 'Copied!' : 'Copy'}
+            </a>
+        `;
+    }
+
+    function Section({ title, content, isJson, isOpen }) {
+        const displayText = isJson ? JSON.stringify(content, null, 2) : content;
+        
+        return html`
+            <details open=${isOpen}>
+                <summary style="display: flex; align-items: center;">
+                    <strong>${title}</strong>
+                    <${CopyButton} text=${displayText} />
+                </summary>
+                <pre><code class=${isJson ? "language-json" : ""}>${displayText}</code></pre>
+            </details>
+        `;
+    }
+
+    function App() {
+        const hasIdToken = !!tokenData.id_token;
+
+        useEffect(() => {
+            if (window.Prism) {
+                window.Prism.highlightAll();
+            }
+        }, []);
+
+        return html`
+            <article>
+                <header><strong>Authentication Successful</strong></header>
+                
+                ${hasIdToken ? html`
+                    <${Section} 
+                        title="ID Token Payload" 
+                        content=${tokenData.claims} 
+                        isJson=${true} 
+                        isOpen=${true} 
+                    />
+
+                    <${Section} 
+                        title="ID Token (Raw)" 
+                        content=${tokenData.id_token} 
+                        isJson=${false} 
+                        isOpen=${false} 
+                    />
+                ` : html`
+                    <p>No ID Token returned.</p>
+                `}
+
+                <${Section} 
+                    title="Access Token" 
+                    content=${tokenData.access_token} 
+                    isJson=${false} 
+                    isOpen=${false} 
+                />
+                
+                <${Section} 
+                    title="Refresh Token" 
+                    content=${tokenData.refresh_token || "None"} 
+                    isJson=${false} 
+                    isOpen=${false} 
+                />
+
+                <${Section} 
+                    title="Full Response" 
+                    content=${tokenData} 
+                    isJson=${true} 
+                    isOpen=${false} 
+                />
+
+                <footer>
+                    <a href="/login" role="button" class="secondary">Login Again</a>
+                </footer>
+            </article>
+        `;
+    }
+
+    render(html`<${App} />`, document.getElementById('app'));
+</script>
+{{end}}

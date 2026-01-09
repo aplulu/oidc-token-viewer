@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../base
+
+# Namespace to deploy into
+namespace: oidc-token-viewer-dev
+
+# Generate ConfigMap for non-sensitive data
+configMapGenerator:
+- name: oidc-config
+  literals:
+  - OIDC_ISSUER_URL=https://accounts.google.com
+  - OIDC_REDIRECT_URL=http://localhost:8080/callback
+  - OIDC_SCOPES=openid,profile,email
+
+# Generate Secret for sensitive data
+# In a real environment, consider using SealedSecrets or ExternalSecrets
+secretGenerator:
+- name: oidc-secret
+  literals:
+  - OIDC_CLIENT_ID=replace-me-client-id
+  - OIDC_CLIENT_SECRET=replace-me-client-secret
+
+# Set proper image name/tag
+images:
+- name: oidc-token-viewer
+  newName: ghcr.io/aplulu/oidc-token-viewer
+  newTag: latest
